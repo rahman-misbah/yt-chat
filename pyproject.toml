@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yt-transcript-chat"
+version = "0.1.0"
+description = "Chat with YouTube videos using RAG over their transcripts."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Misbahur Rahman" }]
+dependencies = [
+    "typer",
+    "chromadb",
+    "langchain",
+    "langchain-chroma",
+    "youtube-transcript-api",
+]
+
+[project.optional-dependencies]
+dev = ["ruff", "pytest"]
+
+# `ytc` command -> the Typer app object in src/ytc/cli.py
+[project.scripts]
+ytc = "ytc.cli:app"
+
+# src layout: everything lives in src/ytc/
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]

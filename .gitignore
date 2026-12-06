@@ -1,0 +1,10 @@
+# Python Files
+__pycache__
+*.egg-info
+
+# Directories
+data/
+
+# Private Files
+scratchpad*
+*.env
