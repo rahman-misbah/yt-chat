@@ -4,7 +4,7 @@ from pathlib import Path
 import chromadb
 
 # CONSTANT
-ROOT_DIR = Path(__file__).resolve().parent[2]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 TRANSCRIPT_CACHE_DIR = DATA_DIR / "transcript_cache"
 WORKSPACE_ROOT = DATA_DIR / "workspace"

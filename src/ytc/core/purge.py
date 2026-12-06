@@ -3,7 +3,7 @@ from pathlib import Path
 
 from chromadb.errors import NotFoundError
 
-from src.ytc.config import TRANSCRIPT_CACHE_DIR
+from ytc.config import TRANSCRIPT_CACHE_DIR
 from ytc.core.chroma import get_chroma_client
 from ytc.core.workspace import Workspace
 

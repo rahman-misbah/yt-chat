@@ -2,7 +2,7 @@ from typing import Annotated
 
 import typer
 
-from src.ytc.core.purge import (
+from ytc.core.purge import (
     NotCachedError,
     purge_all,
     purge_all_index,
