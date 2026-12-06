@@ -7,6 +7,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from ytc.core.chroma import clear_chroma_cache
+
 _NAME_REGEX = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
 
 
@@ -157,6 +159,7 @@ def delete_workspace(name: str, workspaces_dir: Path) -> None:
         raise WorkspaceNotFoundError(f"Workspace {ws.name!r} not found!")
 
     shutil.rmtree(ws.root)
+    clear_chroma_cache()
 
 
 # Helper Functions

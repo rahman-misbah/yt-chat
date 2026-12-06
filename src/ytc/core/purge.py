@@ -3,7 +3,9 @@ from pathlib import Path
 
 from chromadb.errors import NotFoundError
 
-from src.ytc.config import TRANSCRIPT_CACHE_DIR, get_chroma_client
+from src.ytc.config import TRANSCRIPT_CACHE_DIR
+from ytc.core.chroma import get_chroma_client
+from ytc.core.workspace import Workspace
 
 
 # Dataclasses
@@ -58,8 +60,8 @@ def purge_all_transcripts() -> PurgeTranscriptResult:
 
 
 # Documents
-def purge_index(index_name: str, workspace: str) -> PurgeIndexResult:
-    client = get_chroma_client(workspace)
+def purge_index(index_name: str, workspace: Workspace) -> PurgeIndexResult:
+    client = get_chroma_client(workspace.chroma_path)
 
     try:
         index = client.get_collection(index_name)
@@ -72,8 +74,8 @@ def purge_index(index_name: str, workspace: str) -> PurgeIndexResult:
     return result
 
 
-def purge_all_index(workspace: str) -> PurgeIndexResult:
-    client = get_chroma_client(workspace)
+def purge_all_index(workspace: Workspace) -> PurgeIndexResult:
+    client = get_chroma_client(workspace.chroma_path)
     result = PurgeIndexResult()
 
     for index in client.list_collections():
@@ -86,7 +88,7 @@ def purge_all_index(workspace: str) -> PurgeIndexResult:
 
 # PURGE ALL
 def purge_all(
-    workspace: str,
+    workspace: Workspace,
 ) -> tuple[PurgeTranscriptResult, PurgeIndexResult]:
     transcript_result = purge_all_transcripts()
     index_result = purge_all_index(workspace)

@@ -14,6 +14,6 @@ def _get_chroma_client(chroma_dir: Path) -> chromadb.ClientAPI:
     return chromadb.PersistentClient(path=chroma_dir)
 
 
-def clear_chroma_client() -> None:
+def clear_chroma_cache() -> None:
     """Forgets all cached clients"""
     _get_chroma_client.cache_clear()
