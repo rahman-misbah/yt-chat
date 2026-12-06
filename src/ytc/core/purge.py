@@ -60,7 +60,7 @@ def purge_all_transcripts() -> PurgeTranscriptResult:
 
 
 # Documents
-def purge_index(index_name: str, workspace: Workspace) -> PurgeIndexResult:
+def purge_index(workspace: Workspace, index_name: str) -> PurgeIndexResult:
     client = get_chroma_client(workspace.chroma_path)
 
     try:

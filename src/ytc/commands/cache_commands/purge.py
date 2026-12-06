@@ -52,6 +52,7 @@ def transcript(
 
 @app.command()
 def index(
+    ctx: typer.Context,
     video_id: Annotated[str | None, typer.Argument(help="YouTube video ID")] = None,
     lang: Annotated[str, typer.Option("--lang", "-l", help="Index language code")] = "en",
     all_: Annotated[bool, typer.Option("--all", help="Delete ALL cached indexes")] = False,
@@ -64,18 +65,20 @@ def index(
     if not all_ and not video_id:
         raise typer.BadParameter("Give a VIDEO_ID, or use --all")
 
+    workspace = ctx.obj
+
     if all_:
         if not yes:
             typer.confirm("Delete ALL cached indexes?", abort=True)
 
-        result = purge_all_index()
+        result = purge_all_index(workspace)
         typer.secho(
             f"✓ Deleted {result.index_count} indexes ({result.chunk_count} chunks)",
             fg=typer.colors.GREEN,
         )
     else:
         try:
-            purge_index(f"{video_id}_{lang}")
+            purge_index(workspace, f"{video_id}_{lang}")
         except NotCachedError:
             typer.secho(
                 f"No cached {lang.upper()} index for Video ID {video_id}",
@@ -91,6 +94,7 @@ def index(
 
 @app.command("all")
 def all_(
+    ctx: typer.Context,
     yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation")] = False,
 ):
     """Delete ALL CACHE. This includes all transcripts and indexes"""
@@ -99,8 +103,8 @@ def all_(
             "Delete ALL cache? This will delete all indexes and transcripts. Continue?",
             abort=True,
         )
-
-    transcript_result, index_result = purge_all()
+    workspace = ctx.obj
+    transcript_result, index_result = purge_all(workspace)
 
     typer.secho(f"✓ Deleted {transcript_result.count} transcripts", fg=typer.colors.GREEN)
     typer.secho(
