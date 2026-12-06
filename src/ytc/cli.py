@@ -4,11 +4,12 @@ from typing import Annotated
 import typer
 
 import ytc.core.workspace as ytc_ws
-from ytc.commands import cache_app
+from ytc.commands import cache_app, workspace_app
 from ytc.config import DEFAULT_WORKSPACE, WORKSPACES_DIR
 
 app = typer.Typer(help="Control YouTube Chat via CLI", no_args_is_help=True)
 app.add_typer(cache_app, name="cache")
+app.add_typer(workspace_app, name="workspace")
 
 
 def _fail(message: str) -> None:
@@ -30,7 +31,7 @@ def global_options(
         if workspace != DEFAULT_WORKSPACE:
             names = [w.name for w in ytc_ws.list_workspaces(WORKSPACES_DIR).valid]
             hint = get_close_matches(workspace, names, n=1)
-            suggestion = f"Did you mean {hint[0]!r}" if hint else ""
+            suggestion = f"Did you mean {hint[0]!r}?" if hint else ""
             _fail(
                 f"Workspace {workspace!r} doesn't exist. {suggestion}\n"
                 f"Create it with: ytc workspace create {workspace}"
