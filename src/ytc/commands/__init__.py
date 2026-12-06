@@ -1,3 +1,3 @@
-from .cache import app as cache_app
+from ytc.commands.cache import cache_app
 
 __all__ = ["cache_app"]
