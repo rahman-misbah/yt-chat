@@ -16,7 +16,7 @@ def list_command(
 
     # Verify parameters
     if valid and broken:
-        typer.BadParameter("give --valid or --broken, not both")
+        raise typer.BadParameter("give --valid or --broken, not both")
 
     workspaces = list_workspaces(WORKSPACES_DIR)
 
