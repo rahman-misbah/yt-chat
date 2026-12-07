@@ -113,4 +113,4 @@ def fetch(video_id: str, language_code: str = "en") -> Transcript:
 
 def save_to_cache(transcript: Transcript, cache_dir: Path):
     file_path = cache_dir / f"{transcript.video_id}_{transcript.metadata.lang}.json"
-    atomic_write(file_path, transcript.model_dump_json(indent=2))
+    atomic_write(file_path, transcript.model_dump_json(indent=2, exclude_computed_fields=True))
