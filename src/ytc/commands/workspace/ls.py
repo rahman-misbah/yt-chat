@@ -50,7 +50,7 @@ def print_broken_workspaces(workspaces: WorkspaceListing) -> None:
             typer.secho(f"  {ws}", fg=typer.colors.RED)
 
         typer.secho(
-            "\nDelete broken workspaces with: ytc workspace delete --broken",
+            "\nDelete broken workspaces with: ytc workspace rm --broken",
             fg=typer.colors.YELLOW,
         )
 
