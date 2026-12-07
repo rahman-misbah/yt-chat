@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, ValidationError, computed_field
 from youtube_transcript_api import YouTubeTranscriptApi
 
 from ytc.core.files import atomic_write
@@ -9,6 +9,14 @@ from ytc.core.files import atomic_write
 
 # Errors
 class TranscriptNotFoundError(Exception):
+    pass
+
+
+class CachedTranscriptNotFoundError(Exception):
+    pass
+
+
+class InvalidTranscriptCache(Exception):
     pass
 
 
@@ -113,5 +121,23 @@ def fetch(video_id: str, language_code: str = "en") -> Transcript:
 
 def save_to_cache(transcript: Transcript, cache_dir: Path):
     cache_dir.mkdir(parents=True, exist_ok=True)
-    file_path = cache_dir / f"{transcript.video_id}_{transcript.metadata.lang}.json"
-    atomic_write(file_path, transcript.model_dump_json(indent=2, exclude_computed_fields=True))
+    file = transcript_cache_path(transcript.video_id, transcript.metadata.lang, cache_dir)
+    atomic_write(file, transcript.model_dump_json(indent=2, exclude_computed_fields=True))
+
+
+def load_from_cache(video_id: str, language_code: str, cache_dir: Path):
+    file = transcript_cache_path(video_id, language_code, cache_dir)
+
+    try:
+        transcript = Transcript.model_validate_json(file.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise CachedTranscriptNotFoundError(f"{file} not found!") from None
+    except ValidationError:
+        raise InvalidTranscriptCache(f"{file} is not a valid transcript JSON!") from None
+
+    return transcript
+
+
+# Helper Functions
+def transcript_cache_path(video_id: str, language_code: str, cache_dir: Path):
+    return cache_dir / f"{video_id}_{language_code}.json"
