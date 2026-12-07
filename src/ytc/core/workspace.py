@@ -8,6 +8,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ytc.core.chroma import clear_chroma_cache
+from ytc.core.files import atomic_write
 
 _NAME_REGEX = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
 
@@ -31,13 +32,7 @@ class Manifest(BaseModel):
 
 # Functions
 def write_manifest(manifest: Manifest, path: Path) -> None:
-    tmp = path.with_name(path.name + ".tmp")
-
-    try:
-        tmp.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
-        tmp.replace(path)
-    finally:
-        tmp.unlink(missing_ok=True)
+    atomic_write(path, manifest.model_dump_json(indent=2))
 
 
 def read_manifest(path: Path) -> Manifest:

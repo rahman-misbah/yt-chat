@@ -1,0 +1,116 @@
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import BaseModel, Field, computed_field
+from youtube_transcript_api import YouTubeTranscriptApi
+
+from ytc.core.files import atomic_write
+
+
+# Errors
+class TranscriptNotFoundError(Exception):
+    pass
+
+
+# Classes
+class TranscriptBlock(BaseModel):
+    text: str
+    start: float
+    duration: float
+
+
+class TranscriptMetadata(BaseModel):
+    lang: Annotated[str, Field(description="Language of the transcript")]
+    source_lang: Annotated[str, Field(description="Source language of the transcript")]
+    is_translated: Annotated[
+        bool,
+        Field(description="Whether the transcript is translated from source language"),
+    ]
+    is_generated: Annotated[
+        bool,
+        Field(
+            description="Whether the transcript of source language is generated via "
+            "machine transcription (audio recognition)"
+        ),
+    ]
+
+
+class Transcript(BaseModel):
+    video_id: str
+    blocks: list[TranscriptBlock]
+    metadata: TranscriptMetadata
+
+    @computed_field
+    @property
+    def block_count(self) -> int:
+        return len(self.blocks)
+
+
+def fetch(video_id: str, language_code: str = "en") -> Transcript:
+    ytt_api = YouTubeTranscriptApi()
+    transcript_list = ytt_api.list(video_id)
+
+    codes = {(t.language_code, t.is_generated) for t in transcript_list}
+
+    # Try to find manual transcript in target language
+    if (language_code, False) in codes:
+        transcript = transcript_list.find_manually_created_transcript([language_code])
+        metadata = {
+            "lang": language_code,
+            "source_lang": language_code,
+            "is_generated": False,
+            "is_translated": False,
+        }
+
+    elif (language_code, True) in codes:
+        transcript = transcript_list.find_generated_transcript([language_code])
+        metadata = {
+            "lang": language_code,
+            "source_lang": language_code,
+            "is_generated": True,
+            "is_translated": False,
+        }
+
+    # Try to find if target language can be translated from an existing transcript
+    else:
+        translation_candidates = {}
+
+        for t in transcript_list:
+            if not t.is_translatable:
+                continue
+
+            for output_lang in t.translation_languages:
+                if output_lang.language_code not in translation_candidates:
+                    translation_candidates[output_lang.language_code] = []
+
+                translation_candidates[output_lang.language_code].append(
+                    (t.language_code, t.is_generated)
+                )
+
+        if language_code not in translation_candidates:
+            raise TranscriptNotFoundError(
+                f"Cannot find transcript for Video ID {video_id} ({language_code})."
+            )
+
+        src_code, src_generated = min(translation_candidates[language_code], key=lambda x: x[1])
+        src = (
+            transcript_list.find_manually_created_transcript([src_code])
+            if not src_generated
+            else transcript_list.find_generated_transcript([src_code])
+        )
+
+        transcript = src.translate(language_code)
+        metadata = {
+            "lang": language_code,
+            "source_lang": src_code,
+            "is_generated": src_generated,
+            "is_translated": True,
+        }
+
+    raw_transcript = transcript.fetch().to_raw_data()
+    return Transcript(video_id=video_id, blocks=raw_transcript, metadata=metadata)
+
+
+def save_to_cache(transcript: Transcript, cache_dir: Path):
+    file_path = cache_dir / f"{transcript.video_id}_{transcript.metadata.lang}.json"
+    atomic_write(file_path, transcript.model_dump_json(indent=2))
