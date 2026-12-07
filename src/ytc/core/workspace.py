@@ -67,7 +67,7 @@ class WorkspaceNotFoundError(Exception):
 @dataclass(frozen=True)
 class Workspace:
     name: str
-    root: Path
+    workspaces_dir: Path
 
     def __post_init__(self):
         if _NAME_REGEX.fullmatch(self.name) is None:
@@ -77,6 +77,10 @@ class Workspace:
             )
 
     # Properties
+    @property
+    def root(self) -> Path:
+        return self.workspaces_dir / self.name
+
     @property
     def manifest_path(self) -> Path:
         return self.root / "workspace.json"
@@ -108,7 +112,7 @@ class WorkspaceListing:
 def create_workspace(name: str, workspaces_dir: Path) -> Workspace:
     # TODO: folder exists without a manifest (crash between mkdir and write)
     # -> repair or clearer error
-    ws = _workspace_at(name, workspaces_dir)
+    ws = Workspace(name, workspaces_dir)
 
     try:
         ws.root.mkdir(parents=True, exist_ok=False)
@@ -121,7 +125,7 @@ def create_workspace(name: str, workspaces_dir: Path) -> Workspace:
 
 
 def resolve_workspace(name: str, workspaces_dir: Path) -> Workspace:
-    ws = _workspace_at(name, workspaces_dir)
+    ws = Workspace(name, workspaces_dir)
 
     if not ws.manifest_path.is_file():
         raise WorkspaceNotFoundError(f"Workspace {name!r} not found!")
@@ -153,15 +157,10 @@ def list_workspaces(workspaces_dir: Path) -> WorkspaceListing:
 
 
 def delete_workspace(name: str, workspaces_dir: Path) -> None:
-    ws = _workspace_at(name, workspaces_dir)
+    ws = Workspace(name, workspaces_dir)
 
     if not ws.manifest_path.is_file():
         raise WorkspaceNotFoundError(f"Workspace {ws.name!r} not found!")
 
     shutil.rmtree(ws.root)
     clear_chroma_cache()
-
-
-# Helper Functions
-def _workspace_at(name: str, workspaces_dir: Path) -> Workspace:
-    return Workspace(name, workspaces_dir / name)

@@ -43,7 +43,7 @@ def global_options(
 
         except ytc_ws.WorkspaceExistsError:
             # Repair default, using the fixed manifest config
-            ws = ytc_ws.Workspace(DEFAULT_WORKSPACE, WORKSPACES_DIR / DEFAULT_WORKSPACE)
+            ws = ytc_ws.Workspace(DEFAULT_WORKSPACE, WORKSPACES_DIR)
             ytc_ws.write_manifest(ytc_ws.Manifest(), ws.manifest_path)
 
     except (ytc_ws.InvalidWorkspaceNameError, ytc_ws.InvalidManifestError) as e:
