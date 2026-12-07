@@ -3,7 +3,7 @@ from pathlib import Path
 
 from chromadb.errors import NotFoundError
 
-from ytc.config import TRANSCRIPT_CACHE_DIR
+from ytc.config import TRANSCRIPT_DIR
 from ytc.core.chroma import get_chroma_client
 from ytc.core.workspace import Workspace
 
@@ -35,7 +35,7 @@ class NotCachedError(Exception):
 
 # Transcripts
 def purge_transcript(video_id: str, language_code: str = "en") -> PurgeTranscriptResult:
-    target_transcript = TRANSCRIPT_CACHE_DIR / f"{video_id}_{language_code}.json"
+    target_transcript = TRANSCRIPT_DIR / f"{video_id}_{language_code}.json"
 
     if not target_transcript.is_file():
         raise NotCachedError(
@@ -49,7 +49,7 @@ def purge_transcript(video_id: str, language_code: str = "en") -> PurgeTranscrip
 
 
 def purge_all_transcripts() -> PurgeTranscriptResult:
-    files = TRANSCRIPT_CACHE_DIR.glob("*.json")
+    files = TRANSCRIPT_DIR.glob("*.json")
     result = PurgeTranscriptResult()
 
     for file in files:
