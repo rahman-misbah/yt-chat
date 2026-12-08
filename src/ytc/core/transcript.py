@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Self
 
@@ -72,8 +72,16 @@ class TranscriptInfo:
 
 @dataclass
 class TranscriptListing:
-    valid: list[TranscriptInfo]
-    broken: list[Path]
+    valid: list[TranscriptInfo] = field(default_factory=list)
+    broken: list[Path] = field(default_factory=list)
+
+    @property
+    def valid_count(self) -> int:
+        return len(self.valid)
+
+    @property
+    def broken_count(self) -> int:
+        return len(self.broken)
 
 
 @dataclass
@@ -98,7 +106,14 @@ class TranscriptCacheManager:
 
 
 # Functions
-def fetch(video_id: str, language_code: str = "en") -> Transcript:
+def fetch_list(video_id):
+    ytt_api = YouTubeTranscriptApi()
+    transcript_list = ytt_api.list(video_id)
+
+    print(transcript_list._manually_created_transcripts)
+
+
+def fetch_transcript(video_id: str, language_code: str = "en") -> Transcript:
     ytt_api = YouTubeTranscriptApi()
     transcript_list = ytt_api.list(video_id)
 
@@ -191,7 +206,10 @@ def delete_cached_transcript(video_id: str, language_code: str, cache_dir: Path)
     file.unlink()
 
 
-def list_cached_transcripts(cache_dir: Path) -> list[str]:
+def list_cached_transcripts(cache_dir: Path) -> TranscriptListing:
+    if not cache_dir.is_dir():
+        return TranscriptListing()
+
     files = sorted(cache_dir.iterdir())
     valid_transcripts = []
     broken_transcripts = []
