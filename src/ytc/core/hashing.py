@@ -1,5 +1,5 @@
-import json
 import hashlib
+import json
 
 
 def stable_hash(data: dict) -> str:
