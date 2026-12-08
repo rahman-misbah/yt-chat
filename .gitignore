@@ -8,3 +8,4 @@ data/
 # Private Files
 scratchpad*
 *.env
+CLAUDE.md
