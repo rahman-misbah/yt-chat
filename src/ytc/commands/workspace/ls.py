@@ -2,8 +2,8 @@ from typing import Annotated
 
 import typer
 
-from ytc.config import WORKSPACES_DIR
 from ytc.core.workspace import WorkspaceListing, list_workspaces
+from ytc.settings import WORKSPACES_DIR
 
 
 def list_command(

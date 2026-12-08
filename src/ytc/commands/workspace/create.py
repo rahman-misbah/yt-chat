@@ -2,12 +2,12 @@ from typing import Annotated
 
 import typer
 
-from ytc.config import WORKSPACES_DIR
 from ytc.core.workspace import (
     InvalidWorkspaceNameError,
     WorkspaceExistsError,
     create_workspace,
 )
+from ytc.settings import WORKSPACES_DIR
 
 
 def create_command(

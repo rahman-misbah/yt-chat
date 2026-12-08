@@ -5,7 +5,7 @@ import typer
 
 import ytc.core.workspace as ytc_ws
 from ytc.commands import cache_app, workspace_app
-from ytc.config import DEFAULT_WORKSPACE, WORKSPACES_DIR
+from ytc.settings import DEFAULT_WORKSPACE, WORKSPACES_DIR
 
 app = typer.Typer(help="Control YouTube Chat via CLI", no_args_is_help=True)
 app.add_typer(cache_app, name="cache")

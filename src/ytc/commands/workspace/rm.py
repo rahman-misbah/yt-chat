@@ -3,13 +3,13 @@ from typing import Annotated
 
 import typer
 
-from ytc.config import WORKSPACES_DIR
 from ytc.core.workspace import (
     InvalidWorkspaceNameError,
     Workspace,
     delete_workspace,
     list_workspaces,
 )
+from ytc.settings import WORKSPACES_DIR
 
 
 def delete_command(

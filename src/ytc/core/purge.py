@@ -3,9 +3,9 @@ from pathlib import Path
 
 from chromadb.errors import NotFoundError
 
-from ytc.config import TRANSCRIPT_DIR
 from ytc.core.chroma import get_chroma_client
 from ytc.core.workspace import Workspace
+from ytc.settings import TRANSCRIPT_DIR
 
 
 # Dataclasses
