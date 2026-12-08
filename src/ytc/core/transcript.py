@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -54,6 +55,20 @@ class Transcript(BaseModel):
         return len(self.blocks)
 
 
+@dataclass(frozen=True)
+class TranscriptInfo:
+    video_id: str
+    metadata: TranscriptMetadata
+    block_count: int
+
+
+@dataclass
+class TranscriptListing:
+    valid: list[TranscriptInfo]
+    broken: list[Path]
+
+
+# Functions
 def fetch(video_id: str, language_code: str = "en") -> Transcript:
     ytt_api = YouTubeTranscriptApi()
     transcript_list = ytt_api.list(video_id)
@@ -136,6 +151,24 @@ def load_from_cache(video_id: str, language_code: str, cache_dir: Path):
         raise InvalidTranscriptCache(f"{file} is not a valid transcript JSON!") from None
 
     return transcript
+
+
+def list_transcripts(cache_dir: Path) -> list[str]:
+    files = sorted(cache_dir.iterdir())
+    valid_transcripts = []
+    broken_transcripts = []
+
+    for file in files:
+        if file.is_dir():
+            broken_transcripts.append(file)
+            continue
+
+        try:
+            transcript = Transcript.model_validate_json(file.read_text(encoding="utf-8"))
+        except:
+            pass
+
+    return valid_transcripts
 
 
 # Helper Functions
