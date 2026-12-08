@@ -107,10 +107,10 @@ class TranscriptCacheManager:
 
 # Functions
 def fetch_list(video_id):
-    ytt_api = YouTubeTranscriptApi()
-    transcript_list = ytt_api.list(video_id)
-
-    print(transcript_list._manually_created_transcripts)
+    # TODO: Return a list of all available languages. Use custom dataclass to differentiate
+    # Between manual languages, generated languages, and translation languages
+    # Reuse TranscriptMetadata to show language information
+    pass
 
 
 def fetch_transcript(video_id: str, language_code: str = "en") -> Transcript:
