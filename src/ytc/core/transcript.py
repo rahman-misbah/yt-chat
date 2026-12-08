@@ -88,7 +88,7 @@ class TranscriptListing:
 class TranscriptCacheManager:
     cache_dir: Path
 
-    def list(self) -> TranscriptListing:
+    def list_all(self) -> TranscriptListing:
         return list_cached_transcripts(self.cache_dir)
 
     def save(self, transcript: Transcript) -> None:
@@ -99,10 +99,9 @@ class TranscriptCacheManager:
             transcript_info.video_id, transcript_info.metadata.lang, self.cache_dir
         )
 
-    def delete(self, transcript_info: Transcript) -> None:
-        delete_cached_transcript(
-            transcript_info.video_id, transcript_info.metadata.lang, self.cache_dir
-        )
+    def delete(self, transcript: TranscriptInfo | Transcript) -> None:
+        # TODO: Replace transcript typehint with a Protocol
+        delete_cached_transcript(transcript.video_id, transcript.metadata.lang, self.cache_dir)
 
 
 # Functions
@@ -114,6 +113,7 @@ def fetch_list(video_id):
 
 
 def fetch_transcript(video_id: str, language_code: str = "en") -> Transcript:
+    # TODO: Handle exceptions that YouTubeTranscriptAPI can raise
     ytt_api = YouTubeTranscriptApi()
     transcript_list = ytt_api.list(video_id)
 
@@ -178,21 +178,21 @@ def fetch_transcript(video_id: str, language_code: str = "en") -> Transcript:
     return Transcript(video_id=video_id, blocks=raw_transcript, metadata=metadata)
 
 
-def save_to_cache(transcript: Transcript, cache_dir: Path):
+def save_to_cache(transcript: Transcript, cache_dir: Path) -> None:
     cache_dir.mkdir(parents=True, exist_ok=True)
     file = transcript_cache_path(transcript.video_id, transcript.metadata.lang, cache_dir)
     atomic_write(file, transcript.model_dump_json(indent=2, exclude_computed_fields=True))
 
 
-def load_from_cache(video_id: str, language_code: str, cache_dir: Path):
+def load_from_cache(video_id: str, language_code: str, cache_dir: Path) -> Transcript:
     file = transcript_cache_path(video_id, language_code, cache_dir)
 
     try:
         transcript = Transcript.model_validate_json(file.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise CachedTranscriptNotFoundError(f"{file} not found!") from None
-    except ValidationError:
-        raise InvalidTranscriptCache(f"{file} is not a valid transcript JSON!") from None
+    except ValidationError as e:
+        raise InvalidTranscriptCache(f"{file} is not a valid transcript JSON!") from e
 
     return transcript
 
@@ -201,7 +201,7 @@ def delete_cached_transcript(video_id: str, language_code: str, cache_dir: Path)
     file = transcript_cache_path(video_id, language_code, cache_dir)
 
     if not file.is_file():
-        raise CachedTranscriptNotFoundError(f"{file} not found!") from None
+        raise CachedTranscriptNotFoundError(f"{file} not found!")
 
     file.unlink()
 
@@ -223,6 +223,7 @@ def list_cached_transcripts(cache_dir: Path) -> TranscriptListing:
             transcript = Transcript.model_validate_json(file.read_text(encoding="utf-8"))
 
         except ValidationError:
+            # TODO: Catch other possible errors
             broken_transcripts.append(file)
 
         else:
@@ -238,5 +239,5 @@ def list_cached_transcripts(cache_dir: Path) -> TranscriptListing:
 
 
 # Helper Functions
-def transcript_cache_path(video_id: str, language_code: str, cache_dir: Path):
+def transcript_cache_path(video_id: str, language_code: str, cache_dir: Path) -> Path:
     return cache_dir / f"{video_id}_{language_code}.json"
