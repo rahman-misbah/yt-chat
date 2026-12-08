@@ -91,6 +91,11 @@ class TranscriptCacheManager:
             transcript_info.video_id, transcript_info.metadata.lang, self.cache_dir
         )
 
+    def delete(self, transcript_info: Transcript) -> None:
+        delete_cached_transcript(
+            transcript_info.video_id, transcript_info.metadata.lang, self.cache_dir
+        )
+
 
 # Functions
 def fetch(video_id: str, language_code: str = "en") -> Transcript:
@@ -175,6 +180,15 @@ def load_from_cache(video_id: str, language_code: str, cache_dir: Path):
         raise InvalidTranscriptCache(f"{file} is not a valid transcript JSON!") from None
 
     return transcript
+
+
+def delete_cached_transcript(video_id: str, language_code: str, cache_dir: Path) -> None:
+    file = transcript_cache_path(video_id, language_code, cache_dir)
+
+    if not file.is_file():
+        raise CachedTranscriptNotFoundError(f"{file} not found!") from None
+
+    file.unlink()
 
 
 def list_cached_transcripts(cache_dir: Path) -> list[str]:
