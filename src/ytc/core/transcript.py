@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
 from pydantic import BaseModel, Field, ValidationError, computed_field
 from youtube_transcript_api import YouTubeTranscriptApi
@@ -61,11 +61,35 @@ class TranscriptInfo:
     metadata: TranscriptMetadata
     block_count: int
 
+    @classmethod
+    def from_transcript(cls, transcript: Transcript) -> Self:
+        return cls(
+            video_id=transcript.video_id,
+            metadata=transcript.metadata,
+            block_count=transcript.block_count,
+        )
+
 
 @dataclass
 class TranscriptListing:
     valid: list[TranscriptInfo]
     broken: list[Path]
+
+
+@dataclass
+class TranscriptCacheManager:
+    cache_dir: Path
+
+    def list(self) -> TranscriptListing:
+        return list_cached_transcripts(self.cache_dir)
+
+    def save(self, transcript: Transcript) -> None:
+        save_to_cache(transcript, self.cache_dir)
+
+    def load(self, transcript_info: TranscriptInfo) -> Transcript:
+        return load_from_cache(
+            transcript_info.video_id, transcript_info.metadata.lang, self.cache_dir
+        )
 
 
 # Functions
@@ -153,7 +177,7 @@ def load_from_cache(video_id: str, language_code: str, cache_dir: Path):
     return transcript
 
 
-def list_transcripts(cache_dir: Path) -> list[str]:
+def list_cached_transcripts(cache_dir: Path) -> list[str]:
     files = sorted(cache_dir.iterdir())
     valid_transcripts = []
     broken_transcripts = []
@@ -165,10 +189,20 @@ def list_transcripts(cache_dir: Path) -> list[str]:
 
         try:
             transcript = Transcript.model_validate_json(file.read_text(encoding="utf-8"))
-        except:
-            pass
 
-    return valid_transcripts
+        except ValidationError:
+            broken_transcripts.append(file)
+
+        else:
+            expected_path = transcript_cache_path(
+                transcript.video_id, transcript.metadata.lang, cache_dir
+            )
+            if file.name != expected_path.name:
+                broken_transcripts.append(file)
+            else:
+                valid_transcripts.append(TranscriptInfo.from_transcript(transcript))
+
+    return TranscriptListing(valid_transcripts, broken_transcripts)
 
 
 # Helper Functions
